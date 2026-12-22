@@ -5,3 +5,8 @@
 `clickcount` (picks in the last 24 hours) and `clicktrend` (that minus the 24
 hours before). Taken once a day by `.github/workflows/snapshot.yml`.
 Radio Browser's data is open; this is a short chart list, not the directory.
+
+`stations.json`: ~240 popular music stations from the same directory that
+announce song titles (chosen by `tools/pick_stations.py`). `plays/YYYY-MM-DD.jsonl`:
+what each was announcing at the moment of an hourly sample
+(`.github/workflows/sample-titles.yml`). Samples, not a full play log.

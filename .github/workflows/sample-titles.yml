@@ -1,0 +1,35 @@
+name: Hourly song sample
+
+# Once an hour, ask each station in data/stations.json what it is playing
+# and keep the answer. A week of this says which artists a station is caught
+# playing most. Public repository: these minutes cost nothing. To stop it,
+# delete this file.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sample-titles
+  cancel-in-progress: false
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sample the streams
+        run: python3 tools/sample_titles.py
+      - name: Commit the answers
+        run: |
+          git config user.name "meoscar"
+          git config user.email "meoscar1009@users.noreply.github.com"
+          git add data/plays
+          git diff --cached --quiet && echo "nothing new" && exit 0
+          git commit -m "Song sample $(date -u +%FT%H:%MZ)"
+          git pull --rebase -q
+          git push
