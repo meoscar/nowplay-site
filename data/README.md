@@ -10,3 +10,8 @@ Radio Browser's data is open; this is a short chart list, not the directory.
 announce song titles (chosen by `tools/pick_stations.py`). `plays/YYYY-MM-DD.jsonl`:
 what each was announcing at the moment of an hourly sample
 (`.github/workflows/sample-titles.yml`). Samples, not a full play log.
+
+`derived/artists.json`: rebuilt after every sample by `tools/aggregate.py`
+(`tools/parse_title.py` splits "Artist - Title" and friends and drops adverts
+and station slogans; `python3 tools/test_parse.py` runs its tests). Per
+station its most-caught artists; per artist the stations it was caught on.
