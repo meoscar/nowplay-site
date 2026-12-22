@@ -1,0 +1,30 @@
+name: Daily snapshot
+
+# One file a day of the open Radio Browser directory's 300 most-picked
+# stations. History cannot be fetched afterwards, so the collecting starts
+# first and the pages that draw it come later. Public repository: these
+# minutes cost nothing.
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take the snapshot
+        run: python3 tools/snapshot.py
+      - name: Commit it
+        run: |
+          git config user.name "meoscar"
+          git config user.email "meoscar1009@users.noreply.github.com"
+          git add data/history
+          git diff --cached --quiet && echo "nothing new" && exit 0
+          git commit -m "Snapshot $(date -u +%F)"
+          git push
