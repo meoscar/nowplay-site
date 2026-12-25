@@ -5,9 +5,10 @@ and genre tags it was caught on. These are samples of "what was playing at
 that moment", so shares are rough and small counts are noise."""
 import json, pathlib, glob, collections, datetime, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from parse_title import split_raw, artists_of, orientation, display, names_station
+from parse_title import split_raw, artists_of, orientation, display, names_station, stuck_titles
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+LOOP = 15
 
 
 def main():
@@ -24,8 +25,11 @@ def main():
     spell = collections.defaultdict(collections.Counter)
     songs_seen = collections.defaultdict(set)
     for sid, rs in raws.items():
+        stuck = stuck_titles(rs)
+        rs = [r for r in rs if r.strip() not in stuck]
         side = orientation(rs)
         c = collections.Counter()
+        here = collections.defaultdict(set)
         for raw in rs:
             s = split_raw(raw)
             if not s:
@@ -40,6 +44,10 @@ def main():
                 c[k] += 1
                 spell[k][who] += 1
                 songs_seen[k].add(t.casefold())
+                here[k].add(t.casefold())
+        # one song caught 15+ times at one station is a looped stream, not a rotation
+        for k in [k for k, n in c.items() if n >= LOOP and len(here[k]) == 1]:
+            del c[k]
         per_station[sid] = c
     names = {k: display(k, sp) for k, sp in spell.items()}
     artists = collections.defaultdict(lambda: {"n": 0, "stations": {}})

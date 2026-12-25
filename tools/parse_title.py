@@ -39,7 +39,10 @@ def split_raw(raw):
     return None
 
 
-_NOT_ARTIST = {"traditional", "trad", "various", "various artists", "unknown", "n/a", "anonymous", "va", "unbekannt"}
+_NOT_ARTIST = {"traditional", "trad", "various", "various artists", "unknown", "n/a", "anonymous", "va", "unbekannt",
+               "artist", "unknown artist", "airtime", "title", "music", "radio"}
+# Sponsors, adverts and tags a station puts where an artist goes.
+_NOT_NAME = re.compile(r"^adwtag|^unknown\b|^\d{4}\b|^\d+$|廣告|广告|有限公司|建設|建设|工作室|電台|电台|\bfilm festival\b|\bgiornate\b", re.I)
 
 
 def squash(x):
@@ -57,8 +60,8 @@ def artists_of(name):
     out = []
     name = re.sub(r"\(\s*(?=feat|ft)", ", ", name, flags=re.I).replace("(", " ").replace(")", " ")
     for a in _SPLIT_CREDIT.split(name):
-        a = a.strip(" '\"`.")
-        if len(a) >= 2 and not _AD.search(a) and a.casefold() not in _NOT_ARTIST:
+        a = re.sub(r"\s+", " ", a).strip(" '\"`.")
+        if 2 <= len(a) <= 60 and not _AD.search(a) and a.casefold() not in _NOT_ARTIST and not _NOT_NAME.search(a):
             out.append(a)
     return out
 
@@ -82,3 +85,13 @@ def orientation(raws):
     rl = sum(c - 1 for c in left.values())
     rr = sum(c - 1 for c in right.values())
     return "right" if rr > rl + 1 else "left"
+
+
+def stuck_titles(raws, min_samples=12, share=0.5):
+    """Titles a station announces in at least half of its samples (and at least
+    `min_samples` of them): a station that repeats one line all day is
+    announcing its own name or a jingle, not playing one song 24 times a day."""
+    from collections import Counter
+    c = Counter(r.strip() for r in raws)
+    n = len(raws)
+    return {t for t, k in c.items() if k >= min_samples and k >= share * n}
